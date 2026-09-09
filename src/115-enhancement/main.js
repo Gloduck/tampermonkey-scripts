@@ -365,7 +365,7 @@
         dispatchingAccount = true;
         try {
             accountTrigger.dispatchEvent(new MouseEvent(open ? "mouseover" : "mouseout", {
-                bubbles: true, relatedTarget: open ? null : document.body, view: window,
+                bubbles: true, relatedTarget: open ? null : document.body,
             }));
         } finally { dispatchingAccount = false; }
     }
