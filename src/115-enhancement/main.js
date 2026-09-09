@@ -377,14 +377,26 @@
     function addMobileStyles() {
         const content = '.tm115-mobile .tm115-content';
         const pager = `${content} .flex.items-center.justify-between.flex-nowrap.overflow-x-auto:has(> .space-x-4)`;
-        const toolbar = `${content} :is(header, .border-b) .flex.items-center.justify-between:not(.flex-nowrap)`;
-        const informationRow = `${content} :is(.divide-y, .bg-gray-50.border-b) > .flex.max-w-full`;
+        const toolbar = `${content} :is(
+            :is(header, .border-b) .flex.items-center.justify-between,
+            .border-b > .flex.items-center:has(> button, > .flex > button),
+            .flex.items-center.justify-between.w-full:has(> .flex > button)
+        ):not(.flex-nowrap, .tm115-navigation *, .tm115-player *)`;
+        const toolbarGroup = `:is(${toolbar}, ${toolbar} > div.flex, ${toolbar} div.flex:has(> button))`;
+        const informationRow = `${content} :is(
+            :is(.divide-y, .bg-gray-50.border-b) > .flex.max-w-full,
+            .divide-y > .group > .flex.items-center.w-full,
+            .bg-gray-50.border-b > .flex.items-center.w-full
+        )`;
+        const dialogPanel = '.tm115-mobile [data-dialog="true"].fixed.inset-0 > .relative.flex.flex-col';
         style.textContent += `
             /* 内容容器是所有频道（包括没有 main 的搜索页）的共同边界。 */
             .tm115-mobile :has(> aside.container-leftside), ${content},
             ${content} :is(main.flex-1, .flex[class*="min-w-"], .flex-col:not(.absolute, .fixed)):not(.tm115-navigation *) {
                 min-width: 0 !important; max-width: 100% !important;
             }
+            .tm115-mobile .h-screen:has(> aside.container-leftside) { height: 100vh; height: 100dvh; }
+            ${content}, ${content} .flex-col > .flex-1:not(.absolute, .fixed, .tm115-navigation *) { min-height: 0; }
             .tm115-mobile .container-leftside { width: 52px !important; flex: 0 0 52px !important; overflow-x: hidden; }
             .tm115-touch .tm115-old-entry { display: none !important; }
             .tm115-mobile .tm115-navigation {
@@ -417,7 +429,12 @@
             .tm115-touch .tm115-account-menu > div:has(button) { width: 100% !important; max-width: 100%; }
             .tm115-touch:not(.tm115-account-open) .tm115-account-menu { visibility: hidden; pointer-events: none; }
             ${content} :is(input, textarea), ${content} div:has(> input[type="text"], > input[type="search"]) { min-width: 0; max-width: 100%; box-sizing: border-box; }
-            ${toolbar}, ${toolbar} > .flex { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 8px; }
+            ${toolbarGroup} {
+                min-width: 0; max-width: 100%; height: auto !important;
+                flex-wrap: wrap; gap: 8px; box-sizing: border-box;
+            }
+            ${toolbar} { padding-block: 8px; flex-shrink: 0; }
+            ${toolbarGroup}[class*="space-x-"] > * { margin-inline: 0 !important; }
             ${content} button { white-space: nowrap; flex-shrink: 0; }
             ${content} button > :is(span, svg, img) { flex-shrink: 0; }
             /* 原生分页的两种形态共用结构：文件页有选择框/每页，搜索页只有加载与总数。 */
@@ -474,26 +491,41 @@
             ${content} :has(+ .file-list-wrap) > .flex > button { width: auto !important; }
             /* 定宽信息行按组件换行；名称和操作占整行，不依赖页面名或第几列。 */
             ${informationRow} { flex-wrap: wrap !important; gap: 8px; padding: 12px !important; }
-            ${informationRow} > div:not(.absolute, .fixed):not(:has(input[type="checkbox"])) {
+            ${content} .divide-y > .group:has(> .flex.items-center.w-full) { padding: 0 !important; }
+            ${content} .bg-gray-50.border-b:has(> .flex.items-center.w-full) { height: auto !important; }
+            ${informationRow}[class*="space-x-"] > * { margin-inline: 0 !important; }
+            ${informationRow} > div:not(.absolute, .fixed, .w-8.h-8, .w-10.h-10):not(:has(input[type="checkbox"])) {
                 flex: 1 1 8rem; min-width: 0 !important; width: auto !important; max-width: 100% !important; margin: 0 !important;
             }
+            ${informationRow} > .flex-1.min-w-0 { flex-basis: calc(100% - 56px) !important; }
             ${informationRow} > div:not(.absolute, .fixed):is(.overflow-hidden, :has(button)) { flex-basis: 100%; }
             ${informationRow} > .flex:not(.flex-col):has(button) { flex-wrap: wrap; gap: 8px; }
             ${content} .grid:has(> .file-grid-item, > div > .file-grid-item, > div input[type="checkbox"]) {
                 grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)) !important;
             }
-            .tm115-mobile :is([role="dialog"], [data-dialog="true"], .dialog-box, .context-menu) {
-                box-sizing: border-box; max-width: calc(100vw - 16px) !important;
-                max-height: calc(100dvh - 16px) !important; overflow: auto;
+            ${content} .grid:has(> .group > .relative > img.object-cover) {
+                grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)) !important; gap: 12px;
             }
+            ${content} :is(.grid, .flex.flex-wrap) > .group:has(> .relative > img.object-cover),
+            ${content} .flex.flex-wrap > .group > .relative:has(> img.object-cover),
+            ${content} .flex.flex-wrap > .group > .relative > img.object-cover { min-width: 0 !important; max-width: 100% !important; }
+            /* data-dialog 标记的是全屏遮罩，尺寸边界应施加到内部面板。 */
+            .tm115-mobile :is([role="dialog"], [data-dialog="true"], .dialog-box, .context-menu):not(.fixed.inset-0),
+            ${dialogPanel}:not(.w-screen.h-screen) {
+                box-sizing: border-box; max-width: calc(100vw - 16px) !important;
+                max-height: calc(100dvh - 16px) !important; min-width: 0;
+            }
+            .tm115-mobile :is([role="dialog"], .dialog-box, .context-menu):not(.fixed.inset-0) { overflow: auto; }
+            ${dialogPanel}.w-screen.h-screen { max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; }
+            ${dialogPanel} > .flex-1 { min-width: 0; min-height: 0; }
             .tm115-mobile .dialog-scroll > div { padding: 16px !important; }
             .tm115-mobile .dialog-scroll .grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
             .tm115-mobile :is([data-dialog="true"], [role="dialog"], .dialog-box) .flex:not(.flex-col):has(> button):not(:has(input)),
             .tm115-mobile :is([data-dialog="true"], [role="dialog"], .dialog-box) :is(footer, [role="toolbar"]) { flex-wrap: wrap; gap: 8px; }
             .tm115-mobile :is([data-dialog="true"], [role="dialog"], .dialog-box) button { white-space: nowrap; flex-shrink: 0; }
-            .tm115-mobile .dialog-scroll div:has(> div > input[type="date"]) { flex-wrap: wrap; }
-            .tm115-mobile .dialog-scroll div:has(> input[type="date"]) { flex: 1 1 180px; min-width: 0; }
-            .tm115-mobile .dialog-scroll input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
+            .tm115-mobile :is(.dialog-scroll, .tm115-content) div:has(> div > input[type="date"]) { flex-wrap: wrap; }
+            .tm115-mobile :is(.dialog-scroll, .tm115-content) div:has(> input[type="date"]) { flex: 1 1 180px; min-width: 0; }
+            .tm115-mobile :is(.dialog-scroll, .tm115-content) input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
             .tm115-mobile .dialog-scroll div:has(> div > input[type="date"]) > span { display: none; }
             .tm115-mobile .dialog-scroll div:has(> div > input[type="date"]) > button { flex: 1 0 100%; min-height: 44px; }
         `;
