@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vikacg增强脚本
 // @namespace    vikacg_enhancement
-// @version      1.0
+// @version      1.1
 // @description  Vikacg添加一些增强功能
 // @author       Gloduck
 // @license      MIT
@@ -12,6 +12,7 @@
 
 (function () {
     'use strict';
+
     // ====================== 全局配置（固定不变） ======================
     const CONFIG = {
         aesKey: '7R75R3JZE2PZUTHH',
@@ -57,6 +58,32 @@
         }
     }
 
+    function removeAdblockNotification() {
+        const titles = new Set(['广告拦截器已启用', '廣告攔截器已啟用', 'AdBlockerEnabled']);
+
+        const clearPopup = () => {
+            document.querySelectorAll('.arco-notification, .arco-modal').forEach(popup => {
+                const title = popup.querySelector('.arco-notification-title, .arco-modal-title');
+                // 网站会在通知文案中插入零宽空格。
+                const text = title?.textContent.replace(/[\s\u200b-\u200d\ufeff]/g, '');
+                if (!titles.has(text) || popup.getClientRects().length === 0) return;
+
+                // 通过组件的关闭按钮更新状态，避免直接删除触发备用弹窗或残留遮罩。
+                popup.querySelector('.arco-notification-close-btn, .arco-modal-close-btn')?.click();
+            });
+        };
+
+        clearPopup();
+        const observer = new MutationObserver(clearPopup);
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'style', 'hidden']
+        });
+    }
+
     function removeInitNotification() {
         const scriptStartTime = Date.now();
         const initSeconds = 10 * 1000;
@@ -95,6 +122,7 @@
         observer.observe(document.body, { childList: true, subtree: true });
     }
 
+    removeAdblockNotification();
     removeInitNotification();
     removeAppBottomBar();
     autoRedirectExternalLink();
