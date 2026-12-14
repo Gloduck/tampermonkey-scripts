@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         115 增强
 // @namespace    115-enhancement
-// @version      1.2.2
+// @version      1.2.3
 // @description  提供一些115的优化增强项
 // @match        *://115.com/*
 // @match        *://*.115.com/*
@@ -426,7 +426,8 @@
                 width: min(360px, calc(100vw - 16px)) !important; margin: 0 !important; z-index: 10002 !important;
                 max-height: var(--tm115-account-height, calc(100dvh - 16px)); overflow: auto; overscroll-behavior: contain;
             }
-            .tm115-touch .tm115-account-menu > div:has(button) { width: 100% !important; max-width: 100%; }
+            .tm115-touch .tm115-account-menu > div:has(button),
+            .tm115-touch .tm115-account-menu > div > .bg-white:has(button) { width: 100% !important; max-width: 100%; }
             .tm115-touch:not(.tm115-account-open) .tm115-account-menu { visibility: hidden; pointer-events: none; }
             ${content} :is(input, textarea), ${content} div:has(> input[type="text"], > input[type="search"]) { min-width: 0; max-width: 100%; box-sizing: border-box; }
             ${toolbarGroup} {
@@ -707,13 +708,14 @@
     }
 
     function refreshAccount(shell) {
-        const avatar = shell.querySelector('img[alt$="的头像"]');
+        // 头像缺失或加载失败时，官网显示文字头像，仍可通过侧栏会员标识定位。
+        const anchor = shell.querySelector('.leftbar-vip, img[alt$="的头像"]:not(.absolute.left-full *)');
         let owner = null;
-        for (let node = avatar?.parentElement; node && node !== shell; node = node.parentElement) {
+        for (let node = anchor?.parentElement; node && node !== shell; node = node.parentElement) {
             if (node.classList.contains("relative") && !node.querySelector("nav")) owner = node;
         }
         // 原生会员标识覆盖头像下缘；使用完整账户区域接住头像、标识和昵称的点击。
-        let trigger = avatar;
+        let trigger = anchor;
         if (owner) while (trigger.parentElement !== owner) trigger = trigger.parentElement;
         if (account !== owner || accountTrigger !== (owner ? trigger : null)) {
             resetAccount();

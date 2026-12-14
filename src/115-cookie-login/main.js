@@ -3,8 +3,9 @@
 // @namespace    115_cookie_login
 // @author       Gloduck
 // @license      MIT
-// @version      1.6
+// @version      1.7
 // @description  115 Cookie登录、复制和浏览器退出，兼容新版与旧版页面
+// @match        *://115.com/*
 // @match        *://*.115.com/*
 // @grant        GM_cookie
 // @grant        GM_setClipboard
@@ -23,8 +24,7 @@
     const requiredNames = ['UID', 'CID', 'SEID'];
     const loginNames = [...requiredNames, 'KID'];
     const sessionNames = [...loginNames, 'USERSESSIONID', 'PHPSESSID'];
-    const modernLogoutSelector = 'aside.container-leftside .absolute.left-full.bottom-0 ' +
-        '> .bg-white.rounded-xl > .px-4.pb-4 > button:not([data-cookie-action])';
+    const accountMenuSelector = 'aside.container-leftside :is(.absolute.left-full.bottom-0, .tm115-account-menu)';
     const moreSelector = 'main button[title="更多操作"], main button:has(> img[src="/more.svg"])';
     const loginSwitchSelector = '#js-login_box > .desktop-login-panel ' +
         '> button.desktop-login-switch:not([data-cookie-action])';
@@ -195,8 +195,14 @@
         const more = document.querySelector(moreSelector);
         if (more) addButton(more.parentElement, 'copy', '复制 Cookie', showCopy,
             more.className, '/icons/file_operate/copy.svg', more);
-        const logout = document.querySelector(modernLogoutSelector);
-        if (logout) addButton(logout.parentElement, 'logout', '浏览器退出', showLogout, logout.className, '', logout);
+        for (const menu of document.querySelectorAll(accountMenuSelector)) {
+            if (menu.querySelector('[data-cookie-action="logout"]')) continue;
+            // 账户卡片可能包在动画容器中。优先匹配退出文案，其他语言按卡片底栏定位。
+            const logout = [...menu.querySelectorAll('button')].find(button =>
+                /^(退出(登录|登陆|账号|帐号)?|登出|log out|sign out)$/i.test(button.textContent.trim())) ||
+                menu.querySelector('.bg-white > div:last-child > button.w-full:only-child');
+            if (logout) addButton(logout.parentElement, 'logout', '浏览器退出', showLogout, logout.className, '', logout);
+        }
         const loginSwitch = document.querySelector(loginSwitchSelector);
         if (loginSwitch) addButton(loginSwitch.parentElement, 'login', '使用 Cookie 登录',
             showLogin, loginSwitch.className, '', loginSwitch);
@@ -214,8 +220,8 @@
         }
         addButton(document.querySelector('.left-tvf[rel="left_tvf"]'),
             'copy', '复制Cookie', showCopy, 'button btn-line btn-upload', 'icon-operate ifo-copy');
-        const account = document.querySelector('.cup-box');
-        if (account && !account.querySelector('[data-cookie-action="logout"]')) {
+        for (const account of document.querySelectorAll('.cup-box')) {
+            if (account.querySelector('[data-cookie-action="logout"]')) continue;
             const row = document.createElement('div');
             row.className = 'cup-quit';
             account.appendChild(row);
